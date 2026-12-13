@@ -34,11 +34,17 @@ permissions:
 # cancela la anterior en lugar de encolarse. Los comentarios que no son el
 # comando caen en un grupo único y se descartan al instante, sin cancelar la
 # revisión que esté en curso (GitHub evalúa `concurrency` antes del `if` del job).
+# Los PRs de forks quedan fuera del grupo real por la misma razón que el `if`
+# del job los omite: si compartieran grupo, su `synchronize` cancelaría la
+# revisión que un mantenedor pidió sobre ese PR y el run omitido no la repondría.
 concurrency:
   group: >-
     ${{
       (
-        github.event_name == 'pull_request'
+        (
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+        )
         || (
           github.event_name == 'issue_comment'
           && github.event.issue.pull_request
