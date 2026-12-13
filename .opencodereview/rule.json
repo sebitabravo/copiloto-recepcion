@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "path": "**/*.{yml,yaml}",
+      "rule": "En manifiestos de contenedores o de Kubernetes, verifica que los límites de CPU y de memoria estén definidos explícitamente (`cpus`, `mem_limit`, `deploy.resources.limits` o `resources.limits`) y que sean coherentes con los del resto del repositorio."
+    },
+    {
+      "path": "**/*",
+      "rule": "Busca claves, tokens, contraseñas o cadenas de conexión escritas directamente en el código o en archivos de configuración versionados. Comprueba además que cada llamada a base de datos o a una API externa maneje el error: que la excepción se capture, que no quede una promesa o un contexto async sin resolver, y que un fallo no se silencie devolviendo datos inventados en lugar de propagar el error."
+    }
+  ]
+}

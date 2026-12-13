@@ -1,0 +1,153 @@
+# OpenCodeReview — revisión automática de Pull Requests con IA.
+#
+# Adaptación de la plantilla oficial de alibaba/open-code-review a este
+# repositorio: OpenRouter como proveedor (protocolo OpenAI-compatible), esfuerzo
+# `low` y presupuesto de tokens acotado para que cada revisión sea barata y
+# predecible, y salida en español.
+#
+# Configuración requerida (Settings → Secrets and variables → Actions):
+#   Secret    OCR_LLM_URL         https://openrouter.ai/api/v1
+#   Secret    OCR_LLM_AUTH_TOKEN  clave de OpenRouter (sk-or-v1-...)
+#   Variable  OCR_LLM_MODEL       identificador del modelo, p. ej. deepseek/deepseek-chat
+#
+# Notas de despliegue:
+#   - `pull_request` se activa en cuanto este archivo exista en la rama destino
+#     de los PRs (aquí: `main`), porque GitHub usa el merge commit del PR.
+#   - `issue_comment` (el comando `/open-code-review`) sólo se registra desde la
+#     rama por defecto del repositorio (aquí: `develop`).
+#   - Los PRs de forks no reciben secretos con `pull_request`: se omiten en vez
+#     de fallar en rojo.
+
+name: OpenCodeReview PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Todos los eventos de un mismo PR comparten grupo, así una revisión nueva
+# cancela la anterior en lugar de encolarse. Los comentarios que no son el
+# comando caen en un grupo único y se descartan al instante, sin cancelar la
+# revisión que esté en curso (GitHub evalúa `concurrency` antes del `if` del job).
+concurrency:
+  group: >-
+    ${{
+      (
+        github.event_name == 'pull_request'
+        || (
+          github.event_name == 'issue_comment'
+          && github.event.issue.pull_request
+          && github.event.comment.user.type != 'Bot'
+          && (
+            github.event.comment.author_association == 'MEMBER'
+            || github.event.comment.author_association == 'OWNER'
+            || github.event.comment.author_association == 'COLLABORATOR'
+          )
+          && startsWith(github.event.comment.body, '/open-code-review')
+        )
+      )
+      && format('ocr-{0}', github.event.pull_request.number || github.event.issue.number)
+      || format('noop-{0}', github.run_id)
+    }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Revisión OCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # PRs del propio repositorio (los forks no tienen secretos disponibles), o el
+    # comando escrito por alguien con permiso de escritura sobre un PR real.
+    if: |
+      (
+        github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository
+      )
+      || (
+        github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && github.event.comment.user.type != 'Bot'
+        && (
+          github.event.comment.author_association == 'MEMBER'
+          || github.event.comment.author_association == 'OWNER'
+          || github.event.comment.author_association == 'COLLABORATOR'
+        )
+        && startsWith(github.event.comment.body, '/open-code-review')
+      )
+    steps:
+      - name: Resolve PR refs
+        id: pr-context
+        if: github.event_name == 'issue_comment'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            // Un `issue_comment` no trae el payload del PR en el evento, así que
+            // la rama base y el head se resuelven por API.
+            const { data: pullRequest } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+            core.setOutput('base_ref', pullRequest.base.ref);
+            core.setOutput('head_sha', pullRequest.head.sha);
+
+      - name: Check credentials
+        id: config
+        env:
+          LLM_URL: ${{ secrets.OCR_LLM_URL }}
+          LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
+          LLM_MODEL: ${{ vars.OCR_LLM_MODEL }}
+        run: |
+          # Los dos secretos y la variable son obligatorios para la Action. Si
+          # falta alguno, la revisión se omite con un aviso legible en lugar de
+          # romper el job en rojo.
+          missing=""
+          if [ -z "$LLM_URL" ]; then
+            missing="$missing OCR_LLM_URL (secret)"
+          fi
+          if [ -z "$LLM_AUTH_TOKEN" ]; then
+            missing="$missing OCR_LLM_AUTH_TOKEN (secret)"
+          fi
+          if [ -z "$LLM_MODEL" ]; then
+            missing="$missing OCR_LLM_MODEL (variable)"
+          fi
+          if [ -n "$missing" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Falta configurar:$missing. Añádelo en Settings > Secrets and variables > Actions; la revisión se omite hasta entonces."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run OpenCodeReview
+        if: steps.config.outputs.ready == 'true'
+        uses: alibaba/open-code-review@d924178d2637413fbf924d138922a59a778c2c5a # v1.14.12
+        with:
+          # OpenRouter habla el protocolo OpenAI-compatible. Este input es
+          # obligatorio y, si se omite o llega vacío, la Action selecciona
+          # Anthropic: las peticiones a OpenRouter fallarían. Debe ser 'false'.
+          llm_use_anthropic: 'false'
+          # OpenRouter espera la raíz de la API; OCR añade `/chat/completions`.
+          llm_url: ${{ secrets.OCR_LLM_URL }}
+          llm_auth_token: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
+          llm_model: ${{ vars.OCR_LLM_MODEL }}
+          # El valor por defecto inyecta {"thinking":{"type":"disabled"}}, que es
+          # sintaxis de Anthropic; se neutraliza para no enviar a OpenRouter
+          # campos de cuerpo que no reconoce.
+          llm_extra_body: '{}'
+          # Esfuerzo bajo: menos rondas por revisión, menos tokens y menos tiempo.
+          # Requiere OCR v1.10.0 o superior (aquí queda fijado en v1.14.12).
+          effort: 'low'
+          max_tokens_budget: '500000'
+          language: 'Spanish'
+          # Fijar la versión del CLI evita que una release nueva cambie el
+          # comportamiento de las revisiones sin pasar por un PR.
+          ocr_version: '1.14.12'
+          # Sólo tienen valor con `issue_comment`; en `pull_request` llegan
+          # vacíos y la Action los resuelve desde el payload del evento.
+          base_ref: ${{ steps.pr-context.outputs.base_ref }}
+          head_sha: ${{ steps.pr-context.outputs.head_sha }}
