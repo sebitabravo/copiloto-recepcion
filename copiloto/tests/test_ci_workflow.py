@@ -91,9 +91,11 @@ def test_missing_credentials_skip_the_review():
 def test_concurrency_keeps_fork_runs_out_of_the_review_group():
     # El job ignora los PRs de forks por falta de credenciales; si el grupo no
     # aplica la misma condición, ese run cancelaría la revisión pedida por un
-    # mantenedor sobre el mismo PR de fork.
+    # mantenedor sobre el mismo PR de fork. Se descartan los comentarios YAML:
+    # la condición tiene que estar en la expresión, no sólo mencionada.
     group = load_workflow()["concurrency"]["group"]
-    assert "head.repo.full_name == github.repository" in group
+    effective = " ".join(" ".join(line.split("#", 1)[0] for line in group.splitlines()).split())
+    assert "head.repo.full_name == github.repository" in effective
 
 
 def test_rules_merge_system_rule_and_put_specific_first():

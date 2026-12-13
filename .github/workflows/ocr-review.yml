@@ -14,7 +14,8 @@
 #   - `pull_request` se activa en cuanto este archivo exista en la rama destino
 #     de los PRs (aquí: `main`), porque GitHub usa el merge commit del PR.
 #   - `issue_comment` (el comando `/open-code-review`) sólo se registra desde la
-#     rama por defecto del repositorio (aquí: `develop`).
+#     rama por defecto del repositorio (aquí: `develop`, según GitHub; el
+#     `origin/HEAD` local puede seguir apuntando a `main` por ser obsoleto).
 #   - Los PRs de forks no reciben secretos con `pull_request`: se omiten en vez
 #     de fallar en rojo.
 
