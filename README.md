@@ -218,3 +218,9 @@ Quedan **pendientes de validar con el hotel**: Km 12.5 vs 2.5 de la dirección, 
 - El procesamiento de mensajes es *a lo más una vez*: no hay duplicados, pero si Chatwoot cae justo mientras
   el bot responde, ese mensaje no se reintenta (la conversación queda pendiente). Una cola durable queda para
   la fase real.
+
+## Licencia
+
+Código bajo licencia [MIT](LICENSE), de Sebastián Bravo, Brayan Cifuentes, Luis Cortés y Nelson Ponce. El nombre y la
+información del hotel pertenecen a sus dueños, y las tipografías y herramientas incluidas conservan sus propias licencias
+(ver [stack abierto](docs/stack-abierto.md)).
