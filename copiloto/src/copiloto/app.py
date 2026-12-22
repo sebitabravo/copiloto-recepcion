@@ -783,7 +783,9 @@ def create_app(
         if row["status"] == "cerrada":
             return JSONResponse({"detail": "La solicitud está cerrada"}, status_code=409)
         if not store.owned_by(row, me, operator):
-            detail = "Toma la solicitud antes de registrar la reserva" if not row["assignee"] else f"La atiende {row['assignee']}"
+            detail = "Toma la solicitud antes de registrar la reserva"
+            if row["assignee"]:
+                detail = f"La atiende {row['assignee']}"
             return JSONResponse({"detail": detail}, status_code=409)
         if row["reservation_status"] == "confirmada":
             return JSONResponse({"detail": "Esta solicitud ya tiene una reserva en el PMS"}, status_code=409)
