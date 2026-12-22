@@ -1,5 +1,8 @@
-import test from 'node:test';
+import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
+
+// Las estadías de estos casos tienen fechas fijas y la API rechaza las pasadas: sin fijar el reloj, caducan solas.
+mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T12:00:00Z')});
 
 const {ask, buildMessages} = await import('../api/demo/chat.mjs');
 
