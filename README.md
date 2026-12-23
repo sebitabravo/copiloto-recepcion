@@ -1,14 +1,18 @@
-# Copiloto de Recepción · demo Hotel Bordeluz
+# Copiloto de Recepción
 
-Prototipo funcional del asistente de recepción diseñado en los informes EVA1/EVA2 de INNOVA3 (INACAP).
-Orienta consultas por chat, muestra la **ubicación primero**, responde preguntas frecuentes en segundos,
-lee la disponibilidad del PMS **con sello de hora** y deriva a recepción con contexto y un cronómetro de
-3 minutos. Con IA entiende lenguaje libre; en el diseño de los informes **el bot nunca confirma una reserva** y
-la confirma una persona en el PMS (en la demo, el modo `full` reserva en un PMS simulado).
+![Una recepcionista atiende una consulta frente al lago y al volcán.](landing/recepcion.webp)
 
-> Versión publicada (portfolio): <https://copiloto-recepcion.vercel.app>. Corre sin servidor propio: los
-> guiones viven en el navegador, el chat usa DeepSeek y la llamada ElevenLabs con las claves del proyecto
-> (ver [despliegue](docs/despliegue.md)); sin claves sigue andando con el guion y la voz del navegador.
+[Probar la demo del Hotel Bordeluz](https://copiloto-recepcion.vercel.app/) · [Ejecutar en local](#probar-la-demo-arranque-oficial-de-la-evaluación) · [Despliegue](docs/despliegue.md)
+
+Un huésped pregunta por la ubicación o la disponibilidad de una habitación. El asistente consulta el
+sistema de reservas (PMS), indica la hora de la consulta y pasa la conversación a recepción con el
+contexto y un temporizador de tres minutos.
+
+En el flujo académico de INNOVA3 (INACAP), **una persona confirma la reserva**. Solo el chat en modo
+`full` puede reservar en el PMS simulado. La llamada de voz siempre deriva a una persona.
+
+La demo web combina un guion en el navegador, chat con DeepSeek y voz con ElevenLabs. Sin claves
+puedes recorrer el guion y usar la voz del navegador.
 
 > Prototipo académico, no es el sitio oficial del hotel. Todos los datos de huéspedes son ficticios; los
 > precios, los cupos y la distribución de las 20 habitaciones del PMS son simulados.

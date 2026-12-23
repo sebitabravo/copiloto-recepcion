@@ -18,7 +18,7 @@ function fixture(t) {
   copyFileSync(join(root, 'scripts/write-static-config.py'), join(repo, 'scripts/write-static-config.py'));
   // Solo assets públicos: nunca se abre el config.js local ni se copia el árbol de trabajo completo.
   for (const name of readdirSync(join(root, 'landing'))) {
-    if (/\.(html|css|js|svg|png|txt|xml)$/.test(name) && name !== 'config.js') {
+    if (/\.(html|css|js|svg|png|webp|txt|xml)$/.test(name) && name !== 'config.js') {
       copyFileSync(join(root, 'landing', name), join(repo, 'landing', name));
     }
   }
@@ -79,6 +79,7 @@ test('default dist builds and rebuilds, substitutes public URLs and never publis
   for (const name of readdirSync(out).filter(name => /\.(html|txt|xml)$/.test(name))) {
     assert.doesNotMatch(readFileSync(join(out, name), 'utf8'), /__PUBLIC_SITE_URL__/, name);
   }
+  assert.deepEqual(readFileSync(join(out, 'recepcion.webp')), readFileSync(join(repo, 'landing/recepcion.webp')));
   const config = readFileSync(join(out, 'config.js'), 'utf8');
   assert.doesNotMatch(config, /fixture-token|https?:\/\/|localhost/);
   assert.match(config, /staticDemo: true/);
