@@ -751,14 +751,6 @@ main > section { padding-block: var(--section-space); }
 
 /* El cierre se apoya en la sección anterior: un solo espacio entre su contenido y la tarjeta. */
 main > #probar { padding-top: 0; }
-.reception-scene {
-  display: block;
-  width: 100%;
-  height: clamp(120px, 22vw, 300px);
-  margin-bottom: 24px;
-  object-fit: cover;
-  object-position: 40% center;
-}
 
 .section-heading {
   display: flex;

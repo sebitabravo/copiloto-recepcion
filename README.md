@@ -1,7 +1,5 @@
 # Copiloto de Recepción
 
-![Una recepcionista atiende una consulta frente al lago y al volcán.](landing/recepcion.webp)
-
 [Probar la demo del Hotel Bordeluz](https://copiloto-recepcion.vercel.app/) · [Ejecutar en local](#probar-la-demo-arranque-oficial-de-la-evaluación) · [Despliegue](docs/despliegue.md)
 
 Un huésped pregunta por la ubicación o la disponibilidad de una habitación. El asistente consulta el
