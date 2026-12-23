@@ -58,7 +58,7 @@ cp "$ROOT"/landing/*.css "$OUT"/
 find "$ROOT/landing" -maxdepth 1 -name '*.js' ! -name 'config.js' -exec cp {} "$OUT"/ \;
 mkdir -p "$OUT/fonts"
 cp "$ROOT"/landing/fonts/* "$OUT/fonts/" 2>/dev/null || true
-for asset in favicon.svg og-image.png recepcion.webp robots.txt sitemap.xml; do
+for asset in favicon.svg og-image.png robots.txt sitemap.xml; do
   [ -f "$ROOT/landing/$asset" ] && cp "$ROOT/landing/$asset" "$OUT/"
 done
 
