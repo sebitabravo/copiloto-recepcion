@@ -141,11 +141,14 @@ def permissions_only():
                           'umask > ../.demo-local/effective-mask\n'
                           'exit 17\n')
             uv.chmod(0o700)
+            # macOS instala chmod en /bin. Git Bash lo proporciona en su propio /usr/bin.
+            real_chmod = "/usr/bin/chmod" if os.name == "nt" else shutil.which("chmod")
+            assert real_chmod, "Falta chmod para comprobar los permisos locales"
             chmod = mocks / "chmod"
             chmod.write_text('#!/usr/bin/env bash\nmode="$1"; shift\n'
                              'for path in "$@"; do\n'
                              f'  printf "%s|%s\\n" "$mode" "$path" >> {shlex.quote((root / "chmod-calls").as_posix())}\n'
-                             'done\nexec /usr/bin/chmod "$mode" "$@"\n')
+                             f'done\nexec {shlex.quote(real_chmod)} "$mode" "$@"\n')
             chmod.chmod(0o700)
             state = root / ".demo-local"
             if os.name == "nt":
